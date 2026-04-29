@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sunny Pocket Town</title>
+  <style>
+    :root {
+      --ink: #27212a;
+      --muted: #6d6372;
+      --paper: rgba(255, 255, 255, 0.88);
+      --line: rgba(39, 33, 42, 0.13);
+      --rose: #ff6f9f;
+      --coral: #ff9a76;
+      --gold: #f5c74b;
+      --mint: #6fd0b7;
+      --sky: #78bdf4;
+      --violet: #a98cf5;
+      --shadow: 0 22px 60px rgba(71, 45, 65, 0.2);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 10%, rgba(255, 154, 118, 0.38), transparent 25%),
+        radial-gradient(circle at 85% 18%, rgba(120, 189, 244, 0.44), transparent 28%),
+        linear-gradient(135deg, #ffe0ea 0%, #fff4d6 48%, #d9f8ef 100%);
+      overflow-x: hidden;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .app {
+      width: min(1440px, 100%);
+      min-height: 100vh;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(360px, 1fr) minmax(330px, 430px);
+      gap: 18px;
+      padding: 18px;
+    }
+
+    .world-panel,
+    .control-panel {
+      min-width: 0;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.8rem, 4vw, 4rem);
+      line-height: 0.92;
+      letter-spacing: 0;
+    }
+
+    .brand p {
+      margin: 8px 0 0;
+      max-width: 620px;
+      color: var(--muted);
+      font-weight: 750;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(74px, 1fr));
+      gap: 8px;
+      flex: 0 0 min(320px, 42%);
+    }
+
+    .stat {
+      min-height: 70px;
+      padding: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: 0 12px 28px rgba(74, 47, 70, 0.12);
+      display: grid;
+      place-items: center;
+      text-align: center;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 1.35rem;
+      line-height: 1;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .room-tabs {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 12px;
+      scrollbar-width: thin;
+    }
+
+    .room-tab,
+    .tool-tab,
+    .choice,
+    .mini-action,
+    .toggle {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.78);
+      color: var(--ink);
+      cursor: pointer;
+      transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease;
+    }
+
+    .room-tab {
+      min-width: max-content;
+      padding: 11px 14px;
+      font-weight: 900;
+    }
+
+    .room-tab:hover,
+    .tool-tab:hover,
+    .choice:hover,
+    .mini-action:hover,
+    .toggle:hover {
+      transform: translateY(-1px);
+      background: white;
+      box-shadow: 0 12px 26px rgba(72, 46, 70, 0.13);
+    }
+
+    .room-tab.active,
+    .tool-tab.active,
+    .choice.active,
+    .toggle.active {
+      color: white;
+      border-color: transparent;
+      background: #27212a;
+      box-shadow: 0 13px 28px rgba(39, 33, 42, 0.2);
+    }
+
+    .world {
+      position: relative;
+      min-height: calc(100vh - 158px);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      background: #fee7ee;
+      isolation: isolate;
+    }
+
+    .world::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,0.28) 0 2px, transparent 2px 86px),
+        linear-gradient(rgba(255,255,255,0.2) 0 2px, transparent 2px 86px);
+      background-size: 88px 88px;
+      opacity: 0.45;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wall {
+      position: absolute;
+      inset: 0 0 33%;
+      transition: background 240ms ease;
+      z-index: 0;
+    }
+
+    .floor {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 38%;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,0.28) 25%, transparent 25%) 0 0 / 74px 74px,
+        linear-gradient(225deg, rgba(255,255,255,0.24) 25%, transparent 25%) 0 0 / 74px 74px,
+        #d7b58f;
+      transform: skewY(-3deg);
+      transform-origin: left bottom;
+      z-index: 1;
+    }
+
+    .window {
+      position: absolute;
+      top: 8%;
+      right: 8%;
+      width: 22%;
+      min-width: 120px;
+      aspect-ratio: 1.1;
+      border: 10px solid rgba(255,255,255,0.74);
+      border-radius: 8px;
+      background:
+        radial-gradient(circle at 18% 25%, #fff8b7 0 16px, transparent 17px),
+        linear-gradient(#9ad8ff 0 62%, #bfe6b0 62% 100%);
+      box-shadow: inset 0 0 0 2px rgba(39,33,42,0.08), 0 12px 28px rgba(59, 42, 58, 0.14);
+      z-index: 2;
+    }
+
+    .window::before,
+    .window::after {
+      content: "";
+      position: absolute;
+      background: rgba(255,255,255,0.72);
+    }
+
+    .window::before {
+      left: 50%;
+      top: 0;
+      width: 7px;
+      height: 100%;
+      transform: translateX(-50%);
+    }
+
+    .window::after {
+      left: 0;
+      top: 50%;
+      width: 100%;
+      height: 7px;
+      transform: translateY(-50%);
+    }
+
+    .rug {
+      position: absolute;
+      left: 26%;
+      bottom: 7%;
+      width: 42%;
+      height: 17%;
+      border-radius: 50%;
+      background:
+        radial-gradient(ellipse at center, rgba(255,255,255,0.2) 0 32%, transparent 33%),
+        repeating-radial-gradient(ellipse at center, #ff89ae 0 12px, #ffd56c 12px 24px, #77d2bd 24px 36px, #8fc6ff 36px 48px);
+      box-shadow: 0 16px 24px rgba(73, 45, 57, 0.14);
+      z-index: 2;
+    }
+
+    .shelf {
+      position: absolute;
+      top: 24%;
+      left: 8%;
+      width: 27%;
+      height: 8px;
+      border-radius: 8px;
+      background: #8e684e;
+      box-shadow: 0 8px 0 rgba(73, 45, 57, 0.08);
+      z-index: 2;
+    }
+
+    .shelf::before,
+    .shelf::after {
+      content: "";
+      position: absolute;
+      bottom: 8px;
+      border-radius: 8px 8px 0 0;
+    }
+
+    .shelf::before {
+      left: 7%;
+      width: 18%;
+      height: 40px;
+      background: #ffcf5f;
+    }
+
+    .shelf::after {
+      left: 32%;
+      width: 36%;
+      height: 54px;
+      background:
+        linear-gradient(90deg, #ff7ea8 0 30%, #77d2bd 30% 61%, #8fc6ff 61% 100%);
+    }
+
+    .city-piece {
+      position: absolute;
+      user-select: none;
+      touch-action: none;
+      z-index: 8;
+      cursor: grab;
+      transition: filter 140ms ease, transform 140ms ease;
+    }
+
+    .city-piece.dragging {
+      cursor: grabbing;
+      filter: drop-shadow(0 22px 22px rgba(52, 34, 51, 0.24));
+      transform: scale(1.03);
+    }
+
+    .sofa {
+      left: 9%;
+      bottom: 15%;
+      width: 230px;
+      height: 118px;
+    }
+
+    .sofa .seat {
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      bottom: 0;
+      height: 58%;
+      border-radius: 28px 28px 20px 20px;
+      background: var(--sofa-color, #ff8fb3);
+      box-shadow: inset 0 -12px 0 rgba(0,0,0,0.08);
+    }
+
+    .sofa .back {
+      position: absolute;
+      left: 12%;
+      right: 12%;
+      top: 0;
+      height: 64%;
+      border-radius: 32px 32px 18px 18px;
+      background: color-mix(in srgb, var(--sofa-color, #ff8fb3), white 14%);
+    }
+
+    .sofa .arm {
+      position: absolute;
+      bottom: 0;
+      width: 23%;
+      height: 64%;
+      border-radius: 28px 28px 18px 18px;
+      background: color-mix(in srgb, var(--sofa-color, #ff8fb3), #66364a 8%);
+    }
+
+    .sofa .arm.left { left: 0; }
+    .sofa .arm.right { right: 0; }
+
+    .table {
+      left: 42%;
+      bottom: 12%;
+      width: 150px;
+      height: 108px;
+    }
+
+    .table .top {
+      position: absolute;
+      left: 4%;
+      top: 12%;
+      width: 92%;
+      height: 38%;
+      border-radius: 50%;
+      background: #fff3d2;
+      border: 8px solid #be8357;
+      box-shadow: 0 10px 16px rgba(74, 45, 40, 0.13);
+    }
+
+    .table .leg {
+      position: absolute;
+      bottom: 10%;
+      width: 12%;
+      height: 56%;
+      border-radius: 10px;
+      background: #8c5f43;
+    }
+
+    .table .leg.l1 { left: 25%; }
+    .table .leg.l2 { right: 25%; }
+
+    .plant {
+      right: 9%;
+      bottom: 13%;
+      width: 120px;
+      height: 188px;
+    }
+
+    .plant .pot {
+      position: absolute;
+      left: 24%;
+      bottom: 0;
+      width: 52%;
+      height: 31%;
+      border-radius: 8px 8px 22px 22px;
+      background: #f29a65;
+      box-shadow: inset 0 -9px 0 rgba(0,0,0,0.08);
+    }
+
+    .leaf {
+      position: absolute;
+      width: 54px;
+      height: 82px;
+      border-radius: 50% 50% 50% 8px;
+      background: #58b983;
+      transform-origin: bottom center;
+    }
+
+    .leaf.l1 { left: 28%; bottom: 28%; transform: rotate(-28deg); }
+    .leaf.l2 { left: 36%; bottom: 35%; transform: rotate(10deg); background: #72cf95; }
+    .leaf.l3 { right: 18%; bottom: 28%; transform: rotate(34deg); }
+
+    .kitchen-set {
+      left: 6%;
+      bottom: 14%;
+      width: 260px;
+      height: 190px;
+      display: none;
+    }
+
+    .counter {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 54%;
+      border-radius: 12px;
+      background: #9dd7ee;
+      box-shadow: inset 0 -14px 0 rgba(0,0,0,0.08);
+    }
+
+    .counter::before {
+      content: "";
+      position: absolute;
+      left: 9%;
+      top: 20%;
+      width: 24%;
+      height: 38%;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.5);
+      box-shadow: 84px 0 rgba(255,255,255,0.5), 168px 0 rgba(255,255,255,0.5);
+    }
+
+    .fridge {
+      position: absolute;
+      right: 8%;
+      top: 0;
+      width: 34%;
+      height: 100%;
+      border-radius: 16px;
+      background: #fff7eb;
+      border: 4px solid rgba(39,33,42,0.08);
+      box-shadow: inset 0 -12px 0 rgba(0,0,0,0.06);
+    }
+
+    .bed {
+      left: 8%;
+      bottom: 14%;
+      width: 310px;
+      height: 160px;
+      display: none;
+    }
+
+    .bed .base {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 56%;
+      border-radius: 18px;
+      background: #9bb8f4;
+      box-shadow: inset 0 -14px 0 rgba(0,0,0,0.08);
+    }
+
+    .bed .blanket {
+      position: absolute;
+      left: 17%;
+      right: 2%;
+      bottom: 18%;
+      height: 56%;
+      border-radius: 28px 18px 18px 28px;
+      background: #ffd36b;
+    }
+
+    .bed .pillow {
+      position: absolute;
+      left: 7%;
+      top: 18%;
+      width: 31%;
+      height: 32%;
+      border-radius: 16px;
+      background: #fff7ed;
+    }
+
+    .boutique-rack {
+      left: 7%;
+      bottom: 15%;
+      width: 310px;
+      height: 220px;
+      display: none;
+    }
+
+    .rack-line {
+      position: absolute;
+      left: 9%;
+      right: 9%;
+      top: 18%;
+      height: 8px;
+      border-radius: 8px;
+      background: #5b4b64;
+    }
+
+    .rack-leg {
+      position: absolute;
+      top: 18%;
+      width: 8px;
+      height: 76%;
+      border-radius: 8px;
+      background: #5b4b64;
+    }
+
+    .rack-leg.left { left: 9%; }
+    .rack-leg.right { right: 9%; }
+
+    .hanger-dress {
+      position: absolute;
+      top: 23%;
+      width: 54px;
+      height: 92px;
+      clip-path: polygon(30% 0, 70% 0, 92% 100%, 8% 100%);
+      border-radius: 16px 16px 20px 20px;
+    }
+
+    .hanger-dress.d1 { left: 24%; background: #ff7eaa; }
+    .hanger-dress.d2 { left: 43%; background: #78bdf4; }
+    .hanger-dress.d3 { left: 62%; background: #6fd0b7; }
+
+    .character {
+      position: absolute;
+      left: 58%;
+      bottom: 13%;
+      width: 180px;
+      height: 360px;
+      z-index: 14;
+      user-select: none;
+      touch-action: none;
+      cursor: grab;
+      filter: drop-shadow(0 20px 16px rgba(58, 36, 52, 0.2));
+    }
+
+    .character.dragging {
+      cursor: grabbing;
+      filter: drop-shadow(0 28px 22px rgba(58, 36, 52, 0.28));
+    }
+
+    .hair-back {
+      position: absolute;
+      left: 28%;
+      top: 3%;
+      width: 44%;
+      height: 34%;
+      border-radius: 48% 48% 38% 38%;
+      background: var(--hair, #6f4632);
+      z-index: 1;
+    }
+
+    .head {
+      position: absolute;
+      left: 33%;
+      top: 8%;
+      width: 34%;
+      height: 18%;
+      border-radius: 47%;
+      background: #f2bd96;
+      z-index: 3;
+      box-shadow: inset 0 -6px rgba(118, 73, 55, 0.08);
+    }
+
+    .hair-front {
+      position: absolute;
+      left: 29%;
+      top: 5%;
+      width: 42%;
+      height: 12%;
+      border-radius: 50% 50% 38% 32%;
+      background: var(--hair, #6f4632);
+      z-index: 5;
+    }
+
+    .hair-front::after {
+      content: "";
+      position: absolute;
+      left: 8%;
+      top: 38%;
+      width: 45%;
+      height: 58%;
+      border-radius: 0 0 60% 44%;
+      background: inherit;
+      transform: rotate(14deg);
+    }
+
+    .eye {
+      position: absolute;
+      top: 15.6%;
+      width: 7px;
+      height: 10px;
+      border-radius: 50%;
+      background: #332638;
+      z-index: 7;
+      box-shadow: 2px -2px white inset;
+    }
+
+    .eye.left { left: 42%; }
+    .eye.right { right: 42%; }
+
+    .blush {
+      position: absolute;
+      top: 18.4%;
+      width: 12px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(255, 111, 159, 0.45);
+      z-index: 7;
+    }
+
+    .blush.left { left: 35%; }
+    .blush.right { right: 35%; }
+
+    .smile {
+      position: absolute;
+      left: 45%;
+      top: 20.2%;
+      width: 20px;
+      height: 11px;
+      border-bottom: 3px solid #b4546d;
+      border-radius: 0 0 50% 50%;
+      z-index: 7;
+    }
+
+    .neck {
+      position: absolute;
+      left: 45%;
+      top: 24%;
+      width: 10%;
+      height: 8%;
+      background: #eab38d;
+      border-radius: 0 0 12px 12px;
+      z-index: 2;
+    }
+
+    .torso {
+      position: absolute;
+      left: 35%;
+      top: 29%;
+      width: 30%;
+      height: 27%;
+      border-radius: 22px 22px 10px 10px;
+      background: var(--outfit, #ff759f);
+      z-index: 4;
+      clip-path: polygon(16% 0, 84% 0, 100% 34%, 82% 100%, 18% 100%, 0 34%);
+    }
+
+    .skirt {
+      position: absolute;
+      left: 28%;
+      top: 51%;
+      width: 44%;
+      height: 20%;
+      background: var(--bottom, #ffd36b);
+      clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%);
+      border-radius: 0 0 26px 26px;
+      z-index: 4;
+    }
+
+    .arm {
+      position: absolute;
+      top: 31%;
+      width: 9%;
+      height: 32%;
+      border-radius: 22px;
+      background: #efb891;
+      z-index: 3;
+      transform-origin: top center;
+    }
+
+    .arm.left { left: 27%; transform: rotate(14deg); }
+    .arm.right { right: 27%; transform: rotate(-14deg); }
+
+    .legs {
+      position: absolute;
+      left: 38%;
+      top: 68%;
+      width: 24%;
+      height: 22%;
+      z-index: 2;
+    }
+
+    .leg {
+      position: absolute;
+      top: 0;
+      width: 40%;
+      height: 100%;
+      border-radius: 20px;
+      background: #efb891;
+    }
+
+    .leg.left { left: 0; }
+    .leg.right { right: 0; }
+
+    .shoe {
+      position: absolute;
+      top: 88%;
+      width: 23px;
+      height: 16px;
+      border-radius: 14px 14px 5px 5px;
+      background: var(--shoes, #7bbdf5);
+      z-index: 6;
+    }
+
+    .shoe.left { left: 38%; transform: rotate(-5deg); }
+    .shoe.right { right: 38%; transform: rotate(5deg); }
+
+    .hat {
+      position: absolute;
+      left: 28%;
+      top: 1%;
+      width: 46%;
+      height: 9%;
+      border-radius: 50% 50% 14px 14px;
+      background: var(--accessory, #6fd0b7);
+      z-index: 10;
+      display: none;
+      transform: rotate(-5deg);
+    }
+
+    .hat::after {
+      content: "";
+      position: absolute;
+      left: -18%;
+      right: -18%;
+      bottom: -18%;
+      height: 44%;
+      border-radius: 50%;
+      background: inherit;
+    }
+
+    .glasses {
+      position: absolute;
+      left: 37%;
+      top: 15%;
+      width: 26%;
+      height: 6%;
+      z-index: 11;
+      display: none;
+    }
+
+    .glasses::before,
+    .glasses::after {
+      content: "";
+      position: absolute;
+      width: 38%;
+      height: 90%;
+      border: 3px solid var(--accessory, #27212a);
+      border-radius: 50%;
+      background: rgba(255,255,255,0.12);
+    }
+
+    .glasses::before { left: 0; }
+    .glasses::after { right: 0; }
+
+    .glasses span {
+      position: absolute;
+      left: 38%;
+      top: 42%;
+      width: 24%;
+      height: 3px;
+      background: var(--accessory, #27212a);
+    }
+
+    .character.show-hat .hat,
+    .character.show-glasses .glasses {
+      display: block;
+    }
+
+    .room-kitchen .wall {
+      background:
+        linear-gradient(90deg, rgba(255,255,255,0.26) 0 2px, transparent 2px 58px),
+        linear-gradient(#d9f4ff, #fff5da);
+    }
+
+    .room-bedroom .wall {
+      background:
+        radial-gradient(circle at 25% 25%, rgba(255,255,255,0.42) 0 24px, transparent 25px),
+        linear-gradient(#e4dcff, #ffe2ef);
+    }
+
+    .room-boutique .wall {
+      background:
+        linear-gradient(90deg, rgba(255,255,255,0.36) 0 2px, transparent 2px 78px),
+        linear-gradient(#ffe0eb, #fff1c8);
+    }
+
+    .room-lounge .wall {
+      background:
+        linear-gradient(135deg, rgba(255,255,255,0.2) 25%, transparent 25%) 0 0 / 58px 58px,
+        linear-gradient(#ffdfe7, #dff8ef);
+    }
+
+    .room-kitchen .sofa,
+    .room-kitchen .bed,
+    .room-kitchen .boutique-rack {
+      display: none;
+    }
+
+    .room-kitchen .kitchen-set {
+      display: block;
+    }
+
+    .room-bedroom .sofa,
+    .room-bedroom .kitchen-set,
+    .room-bedroom .boutique-rack {
+      display: none;
+    }
+
+    .room-bedroom .bed {
+      display: block;
+    }
+
+    .room-boutique .sofa,
+    .room-boutique .kitchen-set,
+    .room-boutique .bed {
+      display: none;
+    }
+
+    .room-boutique .boutique-rack {
+      display: block;
+    }
+
+    .room-lounge .kitchen-set,
+    .room-lounge .bed,
+    .room-lounge .boutique-rack {
+      display: none;
+    }
+
+    .control-panel {
+      border: 1px solid rgba(255, 255, 255, 0.76);
+      border-radius: 8px;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 36px);
+    }
+
+    .panel-head {
+      padding: 17px 17px 12px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .tool-tabs {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: max-content;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      scrollbar-width: thin;
+    }
+
+    .tool-tab {
+      min-width: max-content;
+      padding: 10px 12px;
+      font-size: 0.86rem;
+      font-weight: 900;
+    }
+
+    .choices {
+      padding: 15px;
+      overflow: auto;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 11px;
+      align-content: start;
+    }
+
+    .choice {
+      min-height: 118px;
+      padding: 10px;
+      display: grid;
+      gap: 8px;
+      justify-items: center;
+      text-align: center;
+      font-weight: 900;
+    }
+
+    .choice span {
+      font-size: 0.84rem;
+      line-height: 1.1;
+      overflow-wrap: anywhere;
+    }
+
+    .preview {
+      width: 100%;
+      height: 72px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,0.7), rgba(255,255,255,0.26)),
+        var(--color);
+    }
+
+    .preview-shape {
+      width: 54px;
+      height: 54px;
+      background: var(--color);
+      box-shadow: inset 0 -9px 0 rgba(0,0,0,0.08);
+    }
+
+    .shape-hair { border-radius: 50% 50% 36% 36%; }
+    .shape-outfit { clip-path: polygon(16% 0, 84% 0, 100% 35%, 82% 100%, 18% 100%, 0 35%); border-radius: 16px; }
+    .shape-bottom { clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%); border-radius: 0 0 18px 18px; }
+    .shape-shoes { width: 70px; height: 24px; border-radius: 18px; }
+    .shape-decor { border-radius: 12px 12px 24px 24px; }
+    .shape-food { border-radius: 50%; border: 8px solid #fff8e8; }
+    .shape-pet { border-radius: 50% 50% 42% 42%; }
+    .shape-accessory { border-radius: 50% 50% 12px 12px; }
+
+    .mini-actions {
+      padding: 13px 15px 15px;
+      border-top: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .mini-action,
+    .toggle {
+      min-height: 42px;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      font-weight: 900;
+    }
+
+    .toast {
+      position: absolute;
+      left: 50%;
+      top: 18px;
+      transform: translate(-50%, -12px);
+      min-width: min(360px, 86%);
+      padding: 12px 16px;
+      border-radius: 8px;
+      background: rgba(39, 33, 42, 0.92);
+      color: white;
+      text-align: center;
+      font-weight: 850;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 30;
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .bubble {
+      position: absolute;
+      left: 53%;
+      bottom: 61%;
+      max-width: 210px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.9);
+      color: var(--ink);
+      font-weight: 850;
+      box-shadow: 0 14px 28px rgba(56, 39, 56, 0.14);
+      z-index: 22;
+    }
+
+    .bubble::after {
+      content: "";
+      position: absolute;
+      left: 24px;
+      bottom: -9px;
+      border: 10px solid transparent;
+      border-top-color: rgba(255,255,255,0.9);
+      border-bottom: 0;
+    }
+
+    @media (max-width: 980px) {
+      .app {
+        grid-template-columns: 1fr;
+        padding: 13px;
+      }
+
+      .world {
+        min-height: 650px;
+      }
+
+      .control-panel {
+        max-height: none;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .stats {
+        width: 100%;
+        flex-basis: auto;
+      }
+
+      .world {
+        min-height: 590px;
+      }
+
+      .character {
+        left: 49%;
+        bottom: 11%;
+        width: 150px;
+        height: 300px;
+      }
+
+      .sofa {
+        width: 190px;
+      }
+
+      .table {
+        width: 118px;
+        left: 50%;
+      }
+
+      .plant {
+        width: 92px;
+      }
+
+      .bed,
+      .boutique-rack,
+      .kitchen-set {
+        transform: scale(0.82);
+        transform-origin: left bottom;
+      }
+
+      .choices {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="world-panel">
+      <div class="header">
+        <div class="brand">
+          <h1>Sunny Pocket Town</h1>
+          <p>Decorate rooms, style your character, move furniture, cook treats, rest, and make a tiny home that feels alive.</p>
+        </div>
+        <div class="stats" aria-live="polite">
+          <div class="stat"><strong id="coins">120</strong><span>Coins</span></div>
+          <div class="stat"><strong id="mood">88</strong><span>Mood</span></div>
+          <div class="stat"><strong id="stars">0</strong><span>Stars</span></div>
+        </div>
+      </div>
+
+      <nav class="room-tabs" id="roomTabs" aria-label="Room choices"></nav>
+
+      <div id="world" class="world room-lounge">
+        <div class="wall"></div>
+        <div class="floor"></div>
+        <div class="window"></div>
+        <div class="shelf"></div>
+        <div class="rug"></div>
+        <div id="toast" class="toast">Nice choice!</div>
+        <div id="bubble" class="bubble">Pick a room and make it cute.</div>
+
+        <div class="city-piece sofa" data-drag>
+          <div class="back"></div>
+          <div class="seat"></div>
+          <div class="arm left"></div>
+          <div class="arm right"></div>
+        </div>
+
+        <div class="city-piece table" data-drag>
+          <div class="top"></div>
+          <div class="leg l1"></div>
+          <div class="leg l2"></div>
+        </div>
+
+        <div class="city-piece plant" data-drag>
+          <div class="leaf l1"></div>
+          <div class="leaf l2"></div>
+          <div class="leaf l3"></div>
+          <div class="pot"></div>
+        </div>
+
+        <div class="city-piece kitchen-set" data-drag>
+          <div class="counter"></div>
+          <div class="fridge"></div>
+        </div>
+
+        <div class="city-piece bed" data-drag>
+          <div class="base"></div>
+          <div class="blanket"></div>
+          <div class="pillow"></div>
+        </div>
+
+        <div class="city-piece boutique-rack" data-drag>
+          <div class="rack-line"></div>
+          <div class="rack-leg left"></div>
+          <div class="rack-leg right"></div>
+          <div class="hanger-dress d1"></div>
+          <div class="hanger-dress d2"></div>
+          <div class="hanger-dress d3"></div>
+        </div>
+
+        <div id="character" class="character show-hat" data-drag>
+          <div class="hair-back"></div>
+          <div class="neck"></div>
+          <div class="head"></div>
+          <div class="hair-front"></div>
+          <div class="eye left"></div>
+          <div class="eye right"></div>
+          <div class="blush left"></div>
+          <div class="blush right"></div>
+          <div class="smile"></div>
+          <div class="arm left"></div>
+          <div class="arm right"></div>
+          <div class="torso"></div>
+          <div class="skirt"></div>
+          <div class="legs">
+            <div class="leg left"></div>
+            <div class="leg right"></div>
+          </div>
+          <div class="shoe left"></div>
+          <div class="shoe right"></div>
+          <div class="hat"></div>
+          <div class="glasses"><span></span></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="control-panel">
+      <div class="panel-head">
+        <h2>Town Studio</h2>
+        <button class="toggle" id="surpriseBtn">Surprise</button>
+      </div>
+      <nav class="tool-tabs" id="toolTabs" aria-label="Tool choices"></nav>
+      <div class="choices" id="choices"></div>
+      <div class="mini-actions">
+        <button class="mini-action" id="cookBtn">Cook Treat</button>
+        <button class="mini-action" id="napBtn">Take Nap</button>
+        <button class="mini-action" id="danceBtn">Dance</button>
+        <button class="mini-action" id="cleanBtn">Clean Room</button>
+        <button class="toggle active" id="hatBtn">Hat On</button>
+        <button class="toggle" id="glassesBtn">Glasses Off</button>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const world = document.querySelector("#world");
+    const character = document.querySelector("#character");
+    const choicesEl = document.querySelector("#choices");
+    const roomTabsEl = document.querySelector("#roomTabs");
+    const toolTabsEl = document.querySelector("#toolTabs");
+    const coinsEl = document.querySelector("#coins");
+    const moodEl = document.querySelector("#mood");
+    const starsEl = document.querySelector("#stars");
+    const toast = document.querySelector("#toast");
+    const bubble = document.querySelector("#bubble");
+
+    const rooms = [
+      { id: "lounge", label: "Lounge", className: "room-lounge", line: "A cozy lounge for chats, snacks, and cute photos." },
+      { id: "kitchen", label: "Kitchen", className: "room-kitchen", line: "Bake sweets and make your tiny home smell amazing." },
+      { id: "bedroom", label: "Bedroom", className: "room-bedroom", line: "Rest, reset, and style the softest room in town." },
+      { id: "boutique", label: "Boutique", className: "room-boutique", line: "Try outfits and design a dreamy mini fashion shop." }
+    ];
+
+    const tools = [
+      { id: "hair", label: "Hair" },
+      { id: "tops", label: "Tops" },
+      { id: "skirts", label: "Skirts" },
+      { id: "shoes", label: "Shoes" },
+      { id: "decor", label: "Decor" },
+      { id: "pets", label: "Pets" }
+    ];
+
+    const catalog = {
+      hair: [
+        { name: "Caramel Waves", color: "#6f4632", kind: "hair" },
+        { name: "Mocha Bob", color: "#27212a", kind: "hair" },
+        { name: "Honey Ponytail", color: "#d4943c", kind: "hair" },
+        { name: "Rose Gloss", color: "#e99faf", kind: "hair" },
+        { name: "Blueberry Curls", color: "#5f75c8", kind: "hair" },
+        { name: "Vanilla Braids", color: "#f3dfb5", kind: "hair" }
+      ],
+      tops: [
+        { name: "Heart Hoodie", color: "#ff759f", kind: "outfit" },
+        { name: "Mint Cardigan", color: "#6fd0b7", kind: "outfit" },
+        { name: "Sky Button Top", color: "#78bdf4", kind: "outfit" },
+        { name: "Lemon Sweater", color: "#f5c74b", kind: "outfit" },
+        { name: "Violet Blouse", color: "#a98cf5", kind: "outfit" },
+        { name: "Coral Tee", color: "#ff9a76", kind: "outfit" }
+      ],
+      skirts: [
+        { name: "Sunbeam Skirt", color: "#ffd36b", kind: "bottom" },
+        { name: "Rose Pleats", color: "#ff8fb3", kind: "bottom" },
+        { name: "Denim Mini", color: "#5a9de2", kind: "bottom" },
+        { name: "Mint Tulle", color: "#8be0c9", kind: "bottom" },
+        { name: "Lavender Flare", color: "#b8a3ff", kind: "bottom" },
+        { name: "Cream Lace", color: "#fff0d2", kind: "bottom" }
+      ],
+      shoes: [
+        { name: "Cloud Sneakers", color: "#fff0d2", kind: "shoes" },
+        { name: "Blue Mary Janes", color: "#7bbdf5", kind: "shoes" },
+        { name: "Rose Platforms", color: "#ff6f9f", kind: "shoes" },
+        { name: "Gold Sandals", color: "#d6a72f", kind: "shoes" },
+        { name: "Mint Boots", color: "#58b983", kind: "shoes" },
+        { name: "Black Loafers", color: "#27212a", kind: "shoes" }
+      ],
+      decor: [
+        { name: "Strawberry Sofa", color: "#ff8fb3", target: "--sofa-color", kind: "decor" },
+        { name: "Seafoam Sofa", color: "#83d7c1", target: "--sofa-color", kind: "decor" },
+        { name: "Blueberry Sofa", color: "#8dbcf8", target: "--sofa-color", kind: "decor" },
+        { name: "Peach Sofa", color: "#ffad7f", target: "--sofa-color", kind: "decor" },
+        { name: "Plum Sofa", color: "#a98cf5", target: "--sofa-color", kind: "decor" },
+        { name: "Cream Sofa", color: "#fff0d2", target: "--sofa-color", kind: "decor" }
+      ],
+      pets: [
+        { name: "Toast Puppy", color: "#c98a58", kind: "pet", line: "The puppy found a sunny spot." },
+        { name: "Mochi Cat", color: "#fff0d2", kind: "pet", line: "The cat claimed the softest cushion." },
+        { name: "Berry Bunny", color: "#eaa0c1", kind: "pet", line: "The bunny made the room sweeter." },
+        { name: "Mint Bird", color: "#6fd0b7", kind: "pet", line: "The bird sang a tiny song." }
+      ]
+    };
+
+    const state = {
+      room: "lounge",
+      tool: "tops",
+      coins: 120,
+      mood: 88,
+      stars: 0,
+      hat: true,
+      glasses: false
+    };
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => toast.classList.remove("show"), 1500);
+    }
+
+    function reward(coins, mood, stars, message) {
+      state.coins = Math.max(0, state.coins + coins);
+      state.mood = Math.max(0, Math.min(100, state.mood + mood));
+      state.stars = Math.max(0, state.stars + stars);
+      bubble.textContent = message;
+      showToast(message);
+      updateStats();
+    }
+
+    function updateStats() {
+      coinsEl.textContent = state.coins;
+      moodEl.textContent = state.mood;
+      starsEl.textContent = state.stars;
+    }
+
+    function renderRoomTabs() {
+      roomTabsEl.innerHTML = "";
+      rooms.forEach((room) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "room-tab" + (state.room === room.id ? " active" : "");
+        button.textContent = room.label;
+        button.addEventListener("click", () => {
+          state.room = room.id;
+          world.className = "world " + room.className;
+          reward(3, 2, 1, room.line);
+          renderRoomTabs();
+        });
+        roomTabsEl.appendChild(button);
+      });
+    }
+
+    function renderToolTabs() {
+      toolTabsEl.innerHTML = "";
+      tools.forEach((tool) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "tool-tab" + (state.tool === tool.id ? " active" : "");
+        button.textContent = tool.label;
+        button.addEventListener("click", () => {
+          state.tool = tool.id;
+          render();
+        });
+        toolTabsEl.appendChild(button);
+      });
+    }
+
+    function preview(item) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "preview";
+      wrapper.style.setProperty("--color", item.color);
+      const shape = document.createElement("div");
+      shape.className = "preview-shape shape-" + item.kind;
+      wrapper.appendChild(shape);
+      return wrapper;
+    }
+
+    function applyItem(item) {
+      if (item.kind === "hair") {
+        character.style.setProperty("--hair", item.color);
+        reward(4, 4, 1, item.name + " looks fresh.");
+      }
+      if (item.kind === "outfit") {
+        character.style.setProperty("--outfit", item.color);
+        reward(5, 5, 1, item.name + " is now your main look.");
+      }
+      if (item.kind === "bottom") {
+        character.style.setProperty("--bottom", item.color);
+        reward(5, 4, 1, item.name + " adds a cute finish.");
+      }
+      if (item.kind === "shoes") {
+        character.style.setProperty("--shoes", item.color);
+        reward(4, 3, 1, item.name + " are ready for exploring.");
+      }
+      if (item.kind === "decor") {
+        world.style.setProperty(item.target, item.color);
+        reward(6, 3, 1, item.name + " changed the room mood.");
+      }
+      if (item.kind === "pet") {
+        addPet(item);
+        reward(8, 8, 2, item.line);
+      }
+    }
+
+    function renderChoices() {
+      choicesEl.innerHTML = "";
+      catalog[state.tool].forEach((item) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "choice";
+        button.appendChild(preview(item));
+        const label = document.createElement("span");
+        label.textContent = item.name;
+        button.appendChild(label);
+        button.addEventListener("click", () => applyItem(item));
+        choicesEl.appendChild(button);
+      });
+    }
+
+    function addPet(item) {
+      document.querySelectorAll(".pet").forEach((pet) => pet.remove());
+      const pet = document.createElement("div");
+      pet.className = "city-piece pet";
+      pet.setAttribute("data-drag", "");
+      pet.style.left = "72%";
+      pet.style.bottom = "12%";
+      pet.style.width = "86px";
+      pet.style.height = "72px";
+      pet.style.borderRadius = "50% 50% 42% 42%";
+      pet.style.background = item.color;
+      pet.style.boxShadow = "inset 0 -10px 0 rgba(0,0,0,0.08), 0 16px 20px rgba(58,36,52,0.16)";
+      pet.innerHTML = '<span style="position:absolute;left:22%;top:31%;width:8px;height:10px;border-radius:50%;background:#27212a;box-shadow:34px 0 #27212a;"></span><span style="position:absolute;left:41%;top:47%;width:16px;height:8px;border-bottom:3px solid #9b4c5d;border-radius:0 0 50% 50%;"></span>';
+      world.appendChild(pet);
+      makeDraggable(pet);
+    }
+
+    function renderToggles() {
+      character.classList.toggle("show-hat", state.hat);
+      character.classList.toggle("show-glasses", state.glasses);
+      document.querySelector("#hatBtn").textContent = state.hat ? "Hat On" : "Hat Off";
+      document.querySelector("#hatBtn").classList.toggle("active", state.hat);
+      document.querySelector("#glassesBtn").textContent = state.glasses ? "Glasses On" : "Glasses Off";
+      document.querySelector("#glassesBtn").classList.toggle("active", state.glasses);
+    }
+
+    function render() {
+      renderToolTabs();
+      renderChoices();
+      renderToggles();
+      updateStats();
+    }
+
+    function surprise() {
+      Object.keys(catalog).forEach((key) => {
+        const item = catalog[key][Math.floor(Math.random() * catalog[key].length)];
+        if (key !== "pets") applyItem(item);
+      });
+      const room = rooms[Math.floor(Math.random() * rooms.length)];
+      state.room = room.id;
+      world.className = "world " + room.className;
+      renderRoomTabs();
+      reward(12, 10, 3, "A surprise makeover made the town sparkle.");
+    }
+
+    function makeDraggable(el) {
+      let startX = 0;
+      let startY = 0;
+      let baseX = 0;
+      let baseY = 0;
+
+      el.addEventListener("pointerdown", (event) => {
+        startX = event.clientX;
+        startY = event.clientY;
+        const rect = el.getBoundingClientRect();
+        const worldRect = world.getBoundingClientRect();
+        baseX = rect.left - worldRect.left;
+        baseY = rect.top - worldRect.top;
+        el.style.left = baseX + "px";
+        el.style.top = baseY + "px";
+        el.style.right = "auto";
+        el.style.bottom = "auto";
+        el.classList.add("dragging");
+        el.setPointerCapture(event.pointerId);
+      });
+
+      el.addEventListener("pointermove", (event) => {
+        if (!el.classList.contains("dragging")) return;
+        const nextX = baseX + event.clientX - startX;
+        const nextY = baseY + event.clientY - startY;
+        const maxX = world.clientWidth - el.offsetWidth;
+        const maxY = world.clientHeight - el.offsetHeight;
+        el.style.left = Math.max(0, Math.min(maxX, nextX)) + "px";
+        el.style.top = Math.max(0, Math.min(maxY, nextY)) + "px";
+      });
+
+      el.addEventListener("pointerup", (event) => {
+        el.classList.remove("dragging");
+        try {
+          el.releasePointerCapture(event.pointerId);
+        } catch (error) {}
+        reward(1, 1, 0, "You moved something into the perfect spot.");
+      });
+    }
+
+    document.querySelectorAll("[data-drag]").forEach(makeDraggable);
+
+    document.querySelector("#surpriseBtn").addEventListener("click", surprise);
+    document.querySelector("#cookBtn").addEventListener("click", () => reward(10, 7, 2, "You cooked a warm strawberry pancake."));
+    document.querySelector("#napBtn").addEventListener("click", () => reward(4, 12, 1, "A tiny nap restored your energy."));
+    document.querySelector("#danceBtn").addEventListener("click", () => reward(6, 10, 2, "Dance break! The whole room feels brighter."));
+    document.querySelector("#cleanBtn").addEventListener("click", () => reward(9, 5, 2, "Everything is tidy and photo-ready."));
+    document.querySelector("#hatBtn").addEventListener("click", () => {
+      state.hat = !state.hat;
+      renderToggles();
+      reward(2, 2, 0, state.hat ? "Hat added." : "Hat tucked away.");
+    });
+    document.querySelector("#glassesBtn").addEventListener("click", () => {
+      state.glasses = !state.glasses;
+      renderToggles();
+      reward(2, 2, 0, state.glasses ? "Glasses added." : "Glasses tucked away.");
+    });
+
+    renderRoomTabs();
+    render();
+  </script>
+</body>
+</html>
